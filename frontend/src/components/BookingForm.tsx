@@ -389,7 +389,10 @@ export function BookingForm({
               <Sparkles className="h-3.5 w-3.5 text-[#10B981]" />
               <span>Appointment Request Form</span>
             </span>
-            <h2 className="mt-1 text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl">
+            <h2
+              id="booking-form-heading"
+              className="mt-1 text-xl font-bold tracking-tight text-[#0F172A] sm:text-2xl"
+            >
               Request a Meeting
             </h2>
           </div>

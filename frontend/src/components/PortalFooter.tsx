@@ -84,6 +84,7 @@ export function PortalFooter() {
               <li>
                 <Link
                   href="/admin/login"
+                  rel="nofollow"
                   className="inline-flex min-h-[36px] items-center gap-1 hover:text-[#0F766E]"
                 >
                   <Lock className="h-3 w-3" />

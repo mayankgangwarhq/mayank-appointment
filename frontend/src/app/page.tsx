@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -22,6 +23,48 @@ import { PortalFooter } from "@/components/PortalFooter";
 import { PortalHeader } from "@/components/PortalHeader";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import { SITE_NAME } from "@/lib/constants";
+import {
+  buildHomeJsonLd,
+  SEO_DEFAULTS,
+  serializeJsonLd,
+  SITE_URL,
+} from "@/lib/seo";
+
+export const metadata: Metadata = {
+  title: {
+    absolute: SEO_DEFAULTS.title,
+  },
+  description: SEO_DEFAULTS.description,
+  alternates: {
+    canonical: SITE_URL,
+  },
+  openGraph: {
+    type: "website",
+    locale: SEO_DEFAULTS.locale,
+    siteName: SEO_DEFAULTS.siteName,
+    title: SEO_DEFAULTS.title,
+    description: SEO_DEFAULTS.description,
+    url: SITE_URL,
+    images: [
+      {
+        url: SEO_DEFAULTS.ogImagePath,
+        width: 1200,
+        height: 630,
+        alt: SEO_DEFAULTS.ogImageAlt,
+      },
+    ],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: SEO_DEFAULTS.title,
+    description: SEO_DEFAULTS.description,
+    images: [SEO_DEFAULTS.ogImagePath],
+  },
+  robots: {
+    index: true,
+    follow: true,
+  },
+};
 
 const MEETING_TYPE_CARDS = [
   {
@@ -72,13 +115,23 @@ const PROCESS_STEPS = [
 ] as const;
 
 export default function HomePage() {
+  const homeJsonLd = buildHomeJsonLd();
+
   return (
     <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0F172A]">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(homeJsonLd) }}
+      />
+
       <PortalHeader />
 
       <main className="flex-1">
         {/* HERO SECTION */}
-        <section className="border-b border-slate-200/80 bg-white">
+        <section
+          aria-labelledby="hero-heading"
+          className="border-b border-slate-200/80 bg-white"
+        >
           <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6 sm:py-16 lg:px-8 lg:py-20">
             <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
               <div className="lg:col-span-7">
@@ -87,7 +140,10 @@ export default function HomePage() {
                   <span>Open for 1-on-1 Meeting Requests</span>
                 </div>
 
-                <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl lg:text-5xl lg:leading-[1.12]">
+                <h1
+                  id="hero-heading"
+                  className="mt-4 text-3xl font-extrabold tracking-tight text-[#0F172A] sm:text-4xl lg:text-5xl lg:leading-[1.12]"
+                >
                   Let&apos;s Connect. Let&apos;s Build Something Meaningful.
                 </h1>
 
@@ -187,8 +243,8 @@ export default function HomePage() {
                       href="/status"
                       className="inline-flex min-h-[36px] items-center gap-1 font-semibold text-[#0F766E] hover:underline"
                     >
-                      <Search className="h-3.5 w-3.5" />
-                      <span>Track Status</span>
+                      <Search className="h-3.5 w-3.5" aria-hidden="true" />
+                      <span>Track Booking Status</span>
                     </Link>
                   </div>
                 </div>
@@ -200,13 +256,17 @@ export default function HomePage() {
         {/* HOW BOOKING WORKS */}
         <section
           id="process"
+          aria-labelledby="process-heading"
           className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
         >
           <div className="max-w-2xl">
             <p className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
               Simple Process
             </p>
-            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+            <h2
+              id="process-heading"
+              className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl"
+            >
               How Appointment Booking Works
             </h2>
             <p className="mt-2 text-sm leading-relaxed text-[#64748B] sm:text-base">
@@ -237,6 +297,7 @@ export default function HomePage() {
         {/* MEETING TYPES + ONLINE / OFFLINE */}
         <section
           id="types"
+          aria-labelledby="types-heading"
           className="border-y border-slate-200/80 bg-white py-12 lg:py-16 scroll-mt-20"
         >
           <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
@@ -244,7 +305,10 @@ export default function HomePage() {
               <p className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
                 Focused Formats
               </p>
-              <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+              <h2
+                id="types-heading"
+                className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl"
+              >
                 Meeting Types &amp; Formats
               </h2>
               <p className="mt-2 text-sm leading-relaxed text-[#64748B] sm:text-base">
@@ -315,6 +379,7 @@ export default function HomePage() {
         {/* BOOKING WORKSPACE SECTION */}
         <section
           id="book"
+          aria-labelledby="booking-form-heading"
           className="mx-auto max-w-6xl scroll-mt-20 px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
         >
           <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12 lg:gap-10">
@@ -382,10 +447,14 @@ export default function HomePage() {
         {/* BOOKING STATUS LOOKUP SECTION */}
         <section
           id="status"
+          aria-labelledby="status-lookup-heading"
           className="border-t border-slate-200/80 bg-white py-12 lg:py-16 scroll-mt-20"
         >
           <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
-            <BookingStatusLookup />
+            <BookingStatusLookup
+              headingLevel="h2"
+              headingId="status-lookup-heading"
+            />
             <p className="mt-3 text-center text-xs text-[#64748B]">
               Prefer a dedicated link?{" "}
               <Link
@@ -401,13 +470,17 @@ export default function HomePage() {
         {/* FAQ SECTION */}
         <section
           id="faq"
+          aria-labelledby="faq-heading"
           className="mx-auto max-w-3xl scroll-mt-20 px-4 py-12 sm:px-6 lg:px-8 lg:py-16"
         >
           <div className="text-center">
             <p className="text-xs font-bold uppercase tracking-wider text-[#0F766E]">
               Questions &amp; Answers
             </p>
-            <h2 className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl">
+            <h2
+              id="faq-heading"
+              className="mt-1.5 text-2xl font-extrabold tracking-tight text-[#0F172A] sm:text-3xl"
+            >
               Frequently Asked Questions
             </h2>
           </div>

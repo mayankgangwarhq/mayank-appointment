@@ -83,11 +83,15 @@ function StatusIcon({ status }: { status: BookingStatus }) {
 interface BookingStatusLookupProps {
   initialBookingId?: string;
   compact?: boolean;
+  headingLevel?: "h2" | "h3";
+  headingId?: string;
 }
 
 export function BookingStatusLookup({
   initialBookingId = "",
   compact = false,
+  headingLevel = "h2",
+  headingId = "status-lookup-heading",
 }: BookingStatusLookupProps) {
   const [bookingId, setBookingId] = useState(initialBookingId);
   const [loading, setLoading] = useState(false);
@@ -150,12 +154,24 @@ export function BookingStatusLookup({
       }`}
     >
       <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0F766E]">
-        <Search className="h-4 w-4" />
+        <Search className="h-4 w-4" aria-hidden="true" />
         <span>Check Booking Status</span>
       </div>
-      <h3 className="mt-2 text-lg font-bold tracking-tight text-[#0F172A]">
-        Track Your Appointment Request
-      </h3>
+      {headingLevel === "h3" ? (
+        <h3
+          id={headingId}
+          className="mt-2 text-lg font-bold tracking-tight text-[#0F172A]"
+        >
+          Track Your Appointment Request
+        </h3>
+      ) : (
+        <h2
+          id={headingId}
+          className="mt-2 text-lg font-bold tracking-tight text-[#0F172A] sm:text-xl"
+        >
+          Track Your Appointment Request
+        </h2>
+      )}
       <p className="mt-1 text-sm leading-relaxed text-[#64748B]">
         Enter the unique Booking ID you received after submitting your request.
         Only non-private status and schedule details are shown.

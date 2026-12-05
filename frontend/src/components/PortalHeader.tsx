@@ -85,6 +85,7 @@ export function PortalHeader() {
           )}
           <Link
             href="/admin/login"
+            rel="nofollow"
             className="inline-flex min-h-[40px] items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 shadow-2xs transition hover:border-slate-300 hover:bg-slate-50 hover:text-[#0F172A] focus-visible:outline-2 focus-visible:outline-[#0F766E]"
           >
             <Lock className="h-3.5 w-3.5 shrink-0 text-slate-500" />
@@ -160,6 +161,7 @@ export function PortalHeader() {
             )}
             <Link
               href="/admin/login"
+              rel="nofollow"
               onClick={() => setMobileMenuOpen(false)}
               className="inline-flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition hover:bg-slate-50"
             >
