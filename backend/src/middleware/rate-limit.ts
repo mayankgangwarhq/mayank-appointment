@@ -1,5 +1,5 @@
-import { MiddlewareHandler } from "hono";
-import type { AppEnv } from "../config/env";
+import type { Context, MiddlewareHandler } from "hono";
+import type { HttpBindings } from "@hono/node-server";
 
 interface RateLimitEntry {
   count: number;
@@ -8,26 +8,37 @@ interface RateLimitEntry {
 
 const buckets = new Map<string, RateLimitEntry>();
 
-function getClientIp(request: Request): string {
-  return (
-    request.headers.get("cf-connecting-ip")?.trim() ||
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    "local"
-  );
+function getClientIp(c: Context<{ Bindings: HttpBindings }>): string {
+  const forwarded = c.req.header("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",")[0]?.trim();
+    if (first) return first;
+  }
+
+  const realIp = c.req.header("x-real-ip")?.trim();
+  if (realIp) return realIp;
+
+  const cfIp = c.req.header("cf-connecting-ip")?.trim();
+  if (cfIp) return cfIp;
+
+  const socketIp = c.env?.incoming?.socket?.remoteAddress;
+  return socketIp || "local";
 }
 
 /**
- * Per-isolate sliding-window rate limiter protecting public booking,
+ * In-memory sliding-window rate limiter protecting public booking,
  * status lookup, and admin login routes against abuse.
  */
 export function createRateLimiter(options: {
   keyPrefix: string;
   windowMs: number;
   maxRequests: number;
-}): MiddlewareHandler<{ Bindings: AppEnv }> {
+}): MiddlewareHandler {
   return async (c, next) => {
     const now = Date.now();
-    const key = `${options.keyPrefix}:${getClientIp(c.req.raw)}`;
+    const key = `${options.keyPrefix}:${getClientIp(
+      c as Context<{ Bindings: HttpBindings }>
+    )}`;
     const existing = buckets.get(key);
 
     if (!existing || existing.resetAt <= now) {

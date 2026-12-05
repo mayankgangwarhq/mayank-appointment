@@ -2,7 +2,7 @@ import {
   ALLOWED_PHOTO_MIME_TYPES,
   AllowedPhotoMimeType,
   MAX_PHOTO_SIZE_BYTES,
-} from "../config/constants";
+} from "../config/constants.js";
 
 export interface ValidatedPhotoPayload {
   bytes: Uint8Array;

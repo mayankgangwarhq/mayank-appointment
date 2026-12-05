@@ -1,34 +1,26 @@
 import type { Context } from "hono";
-import type { AppEnv } from "../config/env";
-import { checkDatabaseHealth } from "../services/appointment.service";
-import { isEmailNotificationConfigured } from "../services/email.service";
-import { handleServerError } from "../utils/errors";
+import { getEnvConfig, isDevelopmentEnv } from "../config/env.js";
+import { checkDatabaseHealth } from "../services/appointment.service.js";
+import { isEmailNotificationConfigured } from "../services/email.service.js";
+import { handleServerError } from "../utils/errors.js";
 
-export function getWaitUntil(
-  c: Context
-): ((promise: Promise<unknown>) => void) | undefined {
-  try {
-    return c.executionCtx?.waitUntil?.bind(c.executionCtx);
-  } catch {
-    return undefined;
-  }
-}
-
-export async function healthCheckHandler(c: Context<{ Bindings: AppEnv }>) {
+export async function healthCheckHandler(c: Context) {
+  const env = getEnvConfig();
   const adminAuthConfigured = Boolean(
-    c.env.ADMIN_EMAIL?.trim() &&
-      c.env.ADMIN_PASSWORD &&
-      c.env.ADMIN_SESSION_SECRET &&
-      c.env.ADMIN_SESSION_SECRET.length >= 16
+    env.ADMIN_EMAIL?.trim() &&
+      env.ADMIN_PASSWORD &&
+      env.ADMIN_SESSION_SECRET &&
+      env.ADMIN_SESSION_SECRET.length >= 16
   );
-  const emailNotificationConfigured = isEmailNotificationConfigured(c.env);
+  const emailNotificationConfigured = isEmailNotificationConfigured(env);
 
   try {
-    const { database } = await checkDatabaseHealth(c.env, getWaitUntil(c));
+    const { database } = await checkDatabaseHealth(env);
     return c.json(
       {
         ok: true,
         status: "healthy",
+        runtime: "nodejs",
         databaseProvider: "mongodb",
         database,
         adminAuthConfigured,
@@ -42,13 +34,15 @@ export async function healthCheckHandler(c: Context<{ Bindings: AppEnv }>) {
       "GET /api/health",
       error,
       "Database health check failed.",
-      c.env.ENVIRONMENT !== "production"
+      isDevelopmentEnv(env)
     );
     return c.json(
       {
         ok: false,
         status: "unhealthy",
-        database: c.env.MONGODB_DB_NAME?.trim() || "meet_mayank_gangwar",
+        runtime: "nodejs",
+        databaseProvider: "mongodb",
+        database: env.MONGODB_DB_NAME?.trim() || "meet_mayank_gangwar",
         adminAuthConfigured,
         emailNotificationConfigured,
         errorCode: safe.errorCode,

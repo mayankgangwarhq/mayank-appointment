@@ -3,7 +3,7 @@ import {
   BOOKING_STATUSES,
   MEETING_MODES,
   MEETING_PURPOSES,
-} from "../config/constants";
+} from "../config/constants.js";
 
 const PHONE_REGEX = /^[+\d][\d\s\-().]{6,22}$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;

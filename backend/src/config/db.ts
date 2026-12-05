@@ -1,5 +1,5 @@
 import { Db, MongoClient } from "mongodb";
-import { AppEnv, requireMongoConfig } from "./env";
+import { AppEnv, getEnvConfig, requireMongoConfig } from "./env.js";
 
 export const COLLECTIONS = {
   APPOINTMENTS: "appointments",
@@ -7,6 +7,9 @@ export const COLLECTIONS = {
   APP_SETTINGS: "app_settings",
 } as const;
 
+let cachedUri = "";
+let clientPromise: Promise<MongoClient> | null = null;
+let cachedClient: MongoClient | null = null;
 let indexesInitialized = false;
 
 async function ensureIndexesOnce(db: Db): Promise<void> {
@@ -41,34 +44,73 @@ async function ensureIndexesOnce(db: Db): Promise<void> {
 }
 
 /**
- * Executes a database callback using a request-scoped MongoClient so TCP/TLS sockets
- * never leak across Cloudflare Worker request contexts.
+ * Maintains a persistent, pooled MongoClient connection across requests
+ * for the Render Node.js web service, automatically recovering if URI changes
+ * or initial connection fails.
  */
-export async function withMongoDb<T>(
-  env: AppEnv,
-  fn: (db: Db) => Promise<T>,
-  waitUntil?: (promise: Promise<unknown>) => void
-): Promise<T> {
-  const { uri, dbName } = requireMongoConfig(env);
+export async function getMongoClient(
+  env: AppEnv = getEnvConfig()
+): Promise<MongoClient> {
+  const { uri } = requireMongoConfig(env);
+
+  if (clientPromise && cachedUri === uri) {
+    return clientPromise;
+  }
+
+  if (cachedClient && cachedUri !== uri) {
+    await cachedClient.close().catch(() => undefined);
+    cachedClient = null;
+    clientPromise = null;
+    indexesInitialized = false;
+  }
+
   const client = new MongoClient(uri, {
     serverSelectionTimeoutMS: 12000,
     connectTimeoutMS: 12000,
-    maxPoolSize: 2,
+    socketTimeoutMS: 45000,
+    maxPoolSize: 10,
+    minPoolSize: 1,
     family: 4,
   });
 
-  await client.connect();
-  const db = client.db(dbName);
+  cachedUri = uri;
+  clientPromise = client
+    .connect()
+    .then((connected) => {
+      cachedClient = connected;
+      return connected;
+    })
+    .catch((err) => {
+      clientPromise = null;
+      cachedClient = null;
+      throw err;
+    });
 
-  try {
-    await ensureIndexesOnce(db);
-    return await fn(db);
-  } finally {
-    const closing = client.close().catch(() => undefined);
-    if (waitUntil) {
-      waitUntil(closing);
-    } else {
-      await closing;
-    }
+  return clientPromise;
+}
+
+export async function getMongoDb(env: AppEnv = getEnvConfig()): Promise<Db> {
+  const { dbName } = requireMongoConfig(env);
+  const client = await getMongoClient(env);
+  const db = client.db(dbName);
+  await ensureIndexesOnce(db);
+  return db;
+}
+
+export async function withMongoDb<T>(
+  env: AppEnv,
+  fn: (db: Db) => Promise<T>
+): Promise<T> {
+  const db = await getMongoDb(env);
+  return fn(db);
+}
+
+export async function closeMongoClient(): Promise<void> {
+  if (cachedClient) {
+    const target = cachedClient;
+    cachedClient = null;
+    clientPromise = null;
+    indexesInitialized = false;
+    await target.close().catch(() => undefined);
   }
 }

@@ -1,21 +1,19 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../config/env";
 import {
   adminExportHandler,
   adminLoginHandler,
   adminLogoutHandler,
   adminSessionHandler,
   adminStatsHandler,
-} from "../controllers/admin.controller";
+} from "../controllers/admin.controller.js";
 import {
   getAdminSettingsHandler,
   updateAdminSettingsHandler,
-} from "../controllers/settings.controller";
-import { AuthVariables, requireAdmin } from "../middleware/auth";
-import { createRateLimiter } from "../middleware/rate-limit";
+} from "../controllers/settings.controller.js";
+import { AuthVariables, requireAdmin } from "../middleware/auth.js";
+import { createRateLimiter } from "../middleware/rate-limit.js";
 
 export const adminRoutes = new Hono<{
-  Bindings: AppEnv;
   Variables: AuthVariables;
 }>();
 

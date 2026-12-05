@@ -1,5 +1,5 @@
 import * as XLSX from "xlsx";
-import type { SerializedAppointment } from "../models/appointment.model";
+import type { SerializedAppointment } from "../models/appointment.model.js";
 
 export type ExportFilter = "ALL" | "PENDING" | "CONFIRMED" | "DECLINED";
 

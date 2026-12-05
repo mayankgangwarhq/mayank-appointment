@@ -1,12 +1,12 @@
 import { Binary, Db } from "mongodb";
-import { COLLECTIONS, withMongoDb } from "../config/db";
+import { COLLECTIONS, withMongoDb } from "../config/db.js";
 import {
   ALLOWED_PHOTO_MIME_TYPES,
   AllowedPhotoMimeType,
   BOOKING_STATUSES,
   BookingStatus,
-} from "../config/constants";
-import type { AppEnv } from "../config/env";
+} from "../config/constants.js";
+import type { AppEnv } from "../config/env.js";
 import {
   AppointmentDocument,
   AppointmentPhotoDocument,
@@ -14,11 +14,14 @@ import {
   PublicBookingStatusSummary,
   SerializedAppointment,
   serializeAppointment,
-} from "../models/appointment.model";
-import { generateBookingId } from "../utils/booking-id";
-import { DuplicateBookingError } from "../utils/errors";
-import type { ValidatedPhotoPayload } from "../utils/photo";
-import { CreateBookingInput, normalizePhoneDigits } from "../utils/validation";
+} from "../models/appointment.model.js";
+import { generateBookingId } from "../utils/booking-id.js";
+import { DuplicateBookingError } from "../utils/errors.js";
+import type { ValidatedPhotoPayload } from "../utils/photo.js";
+import {
+  CreateBookingInput,
+  normalizePhoneDigits,
+} from "../utils/validation.js";
 
 export interface AppointmentFilters {
   search?: string;
@@ -137,24 +140,21 @@ async function assertNoDuplicateBooking(
 }
 
 export async function checkDatabaseHealth(
-  env: AppEnv,
-  waitUntil?: (promise: Promise<unknown>) => void
+  env: AppEnv
 ): Promise<{ database: string }> {
   return withMongoDb(
     env,
     async (db) => {
       await db.command({ ping: 1 });
       return { database: db.databaseName };
-    },
-    waitUntil
+    }
   );
 }
 
 export async function createAppointmentRecord(
   env: AppEnv,
   input: CreateBookingInput,
-  validatedPhoto?: ValidatedPhotoPayload | null,
-  waitUntil?: (promise: Promise<unknown>) => void
+  validatedPhoto?: ValidatedPhotoPayload | null
 ): Promise<SerializedAppointment> {
   return withMongoDb(
     env,
@@ -273,15 +273,13 @@ export async function createAppointmentRecord(
           .catch(() => undefined);
         throw err;
       }
-    },
-    waitUntil
+    }
   );
 }
 
 export async function getPublicAppointmentStatus(
   env: AppEnv,
-  bookingId: string,
-  waitUntil?: (promise: Promise<unknown>) => void
+  bookingId: string
 ): Promise<PublicBookingStatusSummary | null> {
   return withMongoDb(
     env,
@@ -316,15 +314,13 @@ export async function getPublicAppointmentStatus(
         createdAt: new Date(doc.createdAt).toISOString(),
         updatedAt: new Date(doc.updatedAt).toISOString(),
       };
-    },
-    waitUntil
+    }
   );
 }
 
 export async function getAppointmentByBookingId(
   env: AppEnv,
-  bookingId: string,
-  waitUntil?: (promise: Promise<unknown>) => void
+  bookingId: string
 ): Promise<SerializedAppointment | null> {
   return withMongoDb(
     env,
@@ -333,16 +329,14 @@ export async function getAppointmentByBookingId(
         .collection<AppointmentDocument>(COLLECTIONS.APPOINTMENTS)
         .findOne({ bookingId });
       return doc ? serializeAppointment(doc) : null;
-    },
-    waitUntil
+    }
   );
 }
 
 export async function listAppointments(
   env: AppEnv,
   filters: AppointmentFilters,
-  limit = 500,
-  waitUntil?: (promise: Promise<unknown>) => void
+  limit = 500
 ): Promise<SerializedAppointment[]> {
   return withMongoDb(
     env,
@@ -357,15 +351,13 @@ export async function listAppointments(
       }
       const docs = await cursor.toArray();
       return docs.map(serializeAppointment);
-    },
-    waitUntil
+    }
   );
 }
 
 export async function getAppointmentStats(
   env: AppEnv,
-  todayIST: string,
-  waitUntil?: (promise: Promise<unknown>) => void
+  todayIST: string
 ): Promise<AppointmentStats> {
   return withMongoDb(
     env,
@@ -393,16 +385,14 @@ export async function getAppointmentStats(
         todayAppointments,
         todayDate: todayIST,
       };
-    },
-    waitUntil
+    }
   );
 }
 
 export async function listAppointmentsAndStats(
   env: AppEnv,
   filters: AppointmentFilters,
-  todayIST: string,
-  waitUntil?: (promise: Promise<unknown>) => void
+  todayIST: string
 ): Promise<{
   appointments: SerializedAppointment[];
   stats: AppointmentStats;
@@ -440,8 +430,7 @@ export async function listAppointmentsAndStats(
           todayDate: todayIST,
         },
       };
-    },
-    waitUntil
+    }
   );
 }
 
@@ -451,8 +440,7 @@ export async function updateAppointmentByBookingId(
   patch: {
     status: BookingStatus;
     adminNotes?: string;
-  },
-  waitUntil?: (promise: Promise<unknown>) => void
+  }
 ): Promise<SerializedAppointment | null> {
   return withMongoDb(
     env,
@@ -474,15 +462,13 @@ export async function updateAppointmentByBookingId(
         );
 
       return updated ? serializeAppointment(updated) : null;
-    },
-    waitUntil
+    }
   );
 }
 
 export async function deleteAppointmentByBookingId(
   env: AppEnv,
-  bookingId: string,
-  waitUntil?: (promise: Promise<unknown>) => void
+  bookingId: string
 ): Promise<boolean> {
   return withMongoDb(
     env,
@@ -501,15 +487,13 @@ export async function deleteAppointmentByBookingId(
       }
 
       return true;
-    },
-    waitUntil
+    }
   );
 }
 
 export async function getAppointmentPhotoData(
   env: AppEnv,
-  bookingId: string,
-  waitUntil?: (promise: Promise<unknown>) => void
+  bookingId: string
 ): Promise<{
   bytes: Uint8Array;
   mimeType: AllowedPhotoMimeType;
@@ -546,7 +530,6 @@ export async function getAppointmentPhotoData(
         bytes: extractBinaryBytes(photoDoc.data),
         mimeType,
       };
-    },
-    waitUntil
+    }
   );
 }

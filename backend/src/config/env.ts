@@ -1,10 +1,11 @@
-import { DatabaseConfigError } from "../utils/errors";
+import { DatabaseConfigError } from "../utils/errors.js";
 
 export interface AppEnv {
+  NODE_ENV?: string;
+  PORT?: string;
   MONGODB_URI?: string;
   MONGODB_DB_NAME?: string;
   SITE_NAME?: string;
-  ENVIRONMENT?: string;
   ALLOWED_ORIGINS?: string;
   ADMIN_EMAIL?: string;
   ADMIN_PASSWORD?: string;
@@ -12,6 +13,35 @@ export interface AppEnv {
   ADMIN_NOTIFICATION_EMAIL?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+}
+
+export function getEnvConfig(): AppEnv {
+  return {
+    NODE_ENV: process.env.NODE_ENV,
+    PORT: process.env.PORT,
+    MONGODB_URI: process.env.MONGODB_URI,
+    MONGODB_DB_NAME: process.env.MONGODB_DB_NAME,
+    SITE_NAME: process.env.SITE_NAME,
+    ALLOWED_ORIGINS: process.env.ALLOWED_ORIGINS,
+    ADMIN_EMAIL: process.env.ADMIN_EMAIL,
+    ADMIN_PASSWORD: process.env.ADMIN_PASSWORD,
+    ADMIN_SESSION_SECRET: process.env.ADMIN_SESSION_SECRET,
+    ADMIN_NOTIFICATION_EMAIL: process.env.ADMIN_NOTIFICATION_EMAIL,
+    RESEND_API_KEY: process.env.RESEND_API_KEY,
+    EMAIL_FROM: process.env.EMAIL_FROM,
+  };
+}
+
+export function parseServerPort(rawPort = process.env.PORT, fallback = 8787): number {
+  const parsed = Number(rawPort);
+  if (Number.isInteger(parsed) && parsed > 0 && parsed <= 65535) {
+    return parsed;
+  }
+  return fallback;
+}
+
+export function isDevelopmentEnv(env: AppEnv = getEnvConfig()): boolean {
+  return env.NODE_ENV !== "production";
 }
 
 export function validateMongoUri(raw: string | undefined): {
@@ -28,7 +58,8 @@ export function validateMongoUri(raw: string | undefined): {
     return {
       ok: false,
       code: "MONGODB_URI_MISSING",
-      message: "MONGODB_URI is not set in Worker secrets or .dev.vars.",
+      message:
+        "MONGODB_URI is not set in backend/.env or Render Environment Variables.",
     };
   }
 
@@ -36,8 +67,7 @@ export function validateMongoUri(raw: string | undefined): {
     return {
       ok: false,
       code: "MONGODB_URI_INVALID",
-      message:
-        "MONGODB_URI must start with mongodb+srv:// or mongodb://.",
+      message: "MONGODB_URI must start with mongodb+srv:// or mongodb://.",
     };
   }
 
@@ -60,7 +90,7 @@ export function validateMongoUri(raw: string | undefined): {
   return { ok: true, uri };
 }
 
-export function requireMongoConfig(env: AppEnv): {
+export function requireMongoConfig(env: AppEnv = getEnvConfig()): {
   uri: string;
   dbName: string;
 } {
@@ -72,17 +102,16 @@ export function requireMongoConfig(env: AppEnv): {
   return { uri: check.uri, dbName };
 }
 
-export function isMongoConfigured(env: AppEnv): boolean {
+export function isMongoConfigured(env: AppEnv = getEnvConfig()): boolean {
   return validateMongoUri(env.MONGODB_URI).ok;
 }
 
-export function getAllowedOrigins(env: AppEnv): string[] {
+export function getAllowedOrigins(env: AppEnv = getEnvConfig()): string[] {
   const raw = env.ALLOWED_ORIGINS?.trim() ?? "";
   if (!raw) {
     return [
       "http://localhost:3000",
       "http://127.0.0.1:3000",
-      "http://localhost:8788",
     ];
   }
   return raw

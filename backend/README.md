@@ -1,29 +1,31 @@
-# Meet Mayank Gangwar — Backend API (Cloudflare Workers)
+# Meet Mayank Gangwar — Backend API (Node.js / Render)
 
-Standalone Cloudflare Workers REST API built with **Hono**, **Zod**, **XLSX**, and the official **MongoDB Node.js Driver** (`nodejs_compat`) connected directly to MongoDB Atlas (`meet_mayank_gangwar`).
+Standalone REST API server built with **Hono**, **`@hono/node-server`**, **Zod**, **XLSX**, and the official **MongoDB Node.js Driver**, ready for deployment on **Render** and connected to MongoDB Atlas (`meet_mayank_gangwar`).
 
 ## Folder Structure
 
 ```text
 backend/
 ├── src/
-│   ├── config/          # Environment validation, constants, request-scoped MongoClient
+│   ├── config/          # Environment parsing, constants, pooled MongoClient (db.ts)
 │   ├── controllers/     # HTTP handlers for appointments, admin, settings, health
 │   ├── middleware/      # Strict CORS allowlist, HS256 JWT + PBKDF2/timing-safe auth, rate limiter
 │   ├── models/          # TypeScript schemas & serializers for MongoDB documents
 │   ├── routes/          # Hono routers mounted under /api/*
 │   ├── services/        # MongoDB Atlas CRUD, Live Camera persistence, Resend emails
 │   ├── utils/           # Booking ID generator, Excel workbook builder, image validation
-│   └── index.ts         # Worker Fetch entrypoint
-├── .dev.vars.example    # Local Wrangler secrets template (never commit .dev.vars)
-├── package.json
-├── tsconfig.json
-└── wrangler.jsonc
+│   ├── index.ts         # Hono application instance & route registration
+│   └── server.ts        # Node.js HTTP server entrypoint (process.env.PORT / 0.0.0.0)
+├── .env.example         # Environment variable template (never commit .env)
+├── package.json         # postinstall builds dist/, npm start runs node dist/server.js
+├── tsconfig.json        # NodeNext TypeScript configuration compiling to ./dist
+├── RENDER_DEPLOYMENT.md # Step-by-step Render deployment guide
+└── README.md
 ```
 
 ## Preserved MongoDB Collections
 
-- `appointments` — Appointment requests (`bookingId`, visitor info, purpose, mode, schedule, `PENDING`/`CONFIRMED`/`DECLINED` status, `adminNotes`, photo metadata, timestamps)
+- `appointments` — Appointment requests (`bookingId`, visitor details, purpose, mode, schedule, `PENDING`/`CONFIRMED`/`DECLINED` status, `adminNotes`, photo metadata, timestamps)
 - `appointment_photos` — Private binary images (`Binary`) captured with explicit visitor consent
 - `app_settings` — Persisted configuration (`live_camera_enabled` boolean)
 
@@ -31,6 +33,7 @@ backend/
 
 | Method | Path | Access | Purpose |
 | :--- | :--- | :--- | :--- |
+| `GET` | `/` | Public | Service status metadata |
 | `GET` | `/api/health` | Public | Live MongoDB Atlas ping and configuration readiness check |
 | `GET` | `/api/settings/camera` | Public | Current Live Camera ON/OFF toggle |
 | `POST` | `/api/appointments` | Public | Create appointment (JSON or `multipart/form-data` with optional photo) |
@@ -50,44 +53,20 @@ backend/
 
 ## Local Development
 
-1. Install dependencies:
+1. Copy `.env.example` to `.env` and fill in your credentials:
+   ```bash
+   cp .env.example .env
+   ```
+2. Install dependencies (automatically compiles TypeScript to `dist/`):
    ```bash
    npm install
    ```
-2. Copy `.dev.vars.example` to `.dev.vars` and fill in your real values:
-   ```bash
-   cp .dev.vars.example .dev.vars
-   ```
-   Required keys in `.dev.vars`:
-   - `MONGODB_URI`
-   - `MONGODB_DB_NAME` (`meet_mayank_gangwar`)
-   - `ADMIN_EMAIL`
-   - `ADMIN_PASSWORD` (plain string or `pbkdf2_sha256$<iterations>$<saltHex>$<hashHex>`)
-   - `ADMIN_SESSION_SECRET` (at least 16 characters, 32+ recommended)
-   - `ALLOWED_ORIGINS` (comma-separated frontend URLs, e.g. `http://localhost:3000,https://your-site.pages.dev`)
-3. Typecheck and run local Wrangler development server:
-   ```bash
-   npm run typecheck
-   npm run dev
-   ```
-   *(Note on Windows 11: if Smart App Control is enabled, ensure your policy permits local execution of `workerd.exe`, or deploy directly to a Cloudflare staging/production Worker.)*
+3. Run locally:
+   - Development watch mode: `npm run dev`
+   - Production server test: `npm start`
+   - Typecheck only: `npm run typecheck`
+   - Compile build manually: `npm run build`
 
-## Deploying to Cloudflare Workers
+## Deploying to Render
 
-1. Configure `ALLOWED_ORIGINS` and `MONGODB_DB_NAME` in `wrangler.jsonc`.
-2. Push production secrets via Wrangler (never commit secrets):
-   ```bash
-   npx wrangler secret put MONGODB_URI
-   npx wrangler secret put ADMIN_EMAIL
-   npx wrangler secret put ADMIN_PASSWORD
-   npx wrangler secret put ADMIN_SESSION_SECRET
-   # Optional Resend notifications:
-   npx wrangler secret put RESEND_API_KEY
-   npx wrangler secret put EMAIL_FROM
-   npx wrangler secret put ADMIN_NOTIFICATION_EMAIL
-   ```
-3. Deploy:
-   ```bash
-   npm run deploy
-   ```
-   Copy the deployed `https://<worker>.<subdomain>.workers.dev` URL for `VITE_API_URL` in the frontend.
+See [RENDER_DEPLOYMENT.md](./RENDER_DEPLOYMENT.md) for Render Root Directory (`backend`), Build Command (`npm install`), Start Command (`npm start`), CORS setup for Vercel, MongoDB Atlas access, and troubleshooting.

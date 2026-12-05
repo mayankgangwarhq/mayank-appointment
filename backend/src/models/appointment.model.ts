@@ -4,7 +4,7 @@ import type {
   BookingStatus,
   MeetingMode,
   MeetingPurpose,
-} from "../config/constants";
+} from "../config/constants.js";
 
 export interface AppointmentDocument {
   _id?: ObjectId;

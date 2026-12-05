@@ -1,5 +1,5 @@
 import type { Context } from "hono";
-import type { AppEnv } from "../config/env";
+import { getEnvConfig, isDevelopmentEnv } from "../config/env.js";
 import {
   createAppointmentRecord,
   deleteAppointmentByBookingId,
@@ -8,22 +8,21 @@ import {
   getPublicAppointmentStatus,
   listAppointmentsAndStats,
   updateAppointmentByBookingId,
-} from "../services/appointment.service";
-import { sendBookingNotificationEmails } from "../services/email.service";
-import { isLiveCameraEnabledOnServer } from "../services/settings.service";
-import { DuplicateBookingError, handleServerError } from "../utils/errors";
+} from "../services/appointment.service.js";
+import { sendBookingNotificationEmails } from "../services/email.service.js";
+import { isLiveCameraEnabledOnServer } from "../services/settings.service.js";
+import { DuplicateBookingError, handleServerError } from "../utils/errors.js";
 import {
   parseAndValidatePhotoDataUrl,
   ValidatedPhotoPayload,
   validateImageBytes,
-} from "../utils/photo";
+} from "../utils/photo.js";
 import {
   BOOKING_ID_REGEX,
   createBookingSchema,
   isSafeBookingIdParam,
   updateBookingStatusSchema,
-} from "../utils/validation";
-import { getWaitUntil } from "./health.controller";
+} from "../utils/validation.js";
 
 function formValueToString(val: unknown): string {
   return typeof val === "string" ? val : "";
@@ -38,11 +37,9 @@ function getTodayIsoDateIST(): string {
   }).format(new Date());
 }
 
-export async function createAppointmentHandler(
-  c: Context<{ Bindings: AppEnv }>
-) {
-  const isDev = c.env.ENVIRONMENT !== "production";
-  const waitUntil = getWaitUntil(c);
+export async function createAppointmentHandler(c: Context) {
+  const env = getEnvConfig();
+  const isDev = isDevelopmentEnv(env);
 
   try {
     const contentType = c.req.header("content-type") ?? "";
@@ -114,7 +111,7 @@ export async function createAppointmentHandler(
     );
 
     if (hasPhotoAttachment) {
-      const cameraEnabled = await isLiveCameraEnabledOnServer(c.env, waitUntil);
+      const cameraEnabled = await isLiveCameraEnabledOnServer(env);
       if (!cameraEnabled) {
         return c.json(
           {
@@ -162,21 +159,19 @@ export async function createAppointmentHandler(
     }
 
     const created = await createAppointmentRecord(
-      c.env,
+      env,
       parsed.data,
-      validatedPhoto,
-      waitUntil
+      validatedPhoto
     );
 
-    const emailResult = await sendBookingNotificationEmails(
-      c.env,
-      created
-    ).catch((err) => ({
-      configured: false,
-      customerSent: false,
-      adminSent: false,
-      error: err instanceof Error ? err.message : "Email send failed",
-    }));
+    const emailResult = await sendBookingNotificationEmails(env, created).catch(
+      (err) => ({
+        configured: false,
+        customerSent: false,
+        adminSent: false,
+        error: err instanceof Error ? err.message : "Email send failed",
+      })
+    );
 
     return c.json(
       {
@@ -211,9 +206,9 @@ export async function createAppointmentHandler(
   }
 }
 
-export async function getPublicStatusHandler(c: Context<{ Bindings: AppEnv }>) {
-  const isDev = c.env.ENVIRONMENT !== "production";
-  const waitUntil = getWaitUntil(c);
+export async function getPublicStatusHandler(c: Context) {
+  const env = getEnvConfig();
+  const isDev = isDevelopmentEnv(env);
 
   try {
     const paramId = c.req.param("id");
@@ -230,7 +225,7 @@ export async function getPublicStatusHandler(c: Context<{ Bindings: AppEnv }>) {
       );
     }
 
-    const booking = await getPublicAppointmentStatus(c.env, rawId, waitUntil);
+    const booking = await getPublicAppointmentStatus(env, rawId);
     if (!booking) {
       return c.json(
         { error: "No appointment found with that Booking ID." },
@@ -250,7 +245,8 @@ export async function getPublicStatusHandler(c: Context<{ Bindings: AppEnv }>) {
   }
 }
 
-export async function listAppointmentsHandler(c: Context<{ Bindings: AppEnv }>) {
+export async function listAppointmentsHandler(c: Context) {
+  const env = getEnvConfig();
   try {
     const search = c.req.query("search") ?? "";
     const status = c.req.query("status") ?? "ALL";
@@ -258,10 +254,9 @@ export async function listAppointmentsHandler(c: Context<{ Bindings: AppEnv }>) 
     const todayIST = getTodayIsoDateIST();
 
     const result = await listAppointmentsAndStats(
-      c.env,
+      env,
       { search, status, date },
-      todayIST,
-      getWaitUntil(c)
+      todayIST
     );
 
     return c.json(result);
@@ -278,20 +273,15 @@ export async function listAppointmentsHandler(c: Context<{ Bindings: AppEnv }>) 
   }
 }
 
-export async function getAppointmentByIdHandler(
-  c: Context<{ Bindings: AppEnv }>
-) {
+export async function getAppointmentByIdHandler(c: Context) {
+  const env = getEnvConfig();
   try {
     const trimmedId = (c.req.param("id") ?? "").trim();
     if (!isSafeBookingIdParam(trimmedId)) {
       return c.json({ error: "Invalid Booking ID." }, 400);
     }
 
-    const appointment = await getAppointmentByBookingId(
-      c.env,
-      trimmedId,
-      getWaitUntil(c)
-    );
+    const appointment = await getAppointmentByBookingId(env, trimmedId);
     if (!appointment) {
       return c.json({ error: "Appointment not found." }, 404);
     }
@@ -310,9 +300,8 @@ export async function getAppointmentByIdHandler(
   }
 }
 
-export async function updateAppointmentHandler(
-  c: Context<{ Bindings: AppEnv }>
-) {
+export async function updateAppointmentHandler(c: Context) {
+  const env = getEnvConfig();
   try {
     const trimmedId = (c.req.param("id") ?? "").trim();
     if (!isSafeBookingIdParam(trimmedId)) {
@@ -331,15 +320,10 @@ export async function updateAppointmentHandler(
       );
     }
 
-    const updated = await updateAppointmentByBookingId(
-      c.env,
-      trimmedId,
-      {
-        status: parsed.data.status,
-        adminNotes: parsed.data.adminNotes,
-      },
-      getWaitUntil(c)
-    );
+    const updated = await updateAppointmentByBookingId(env, trimmedId, {
+      status: parsed.data.status,
+      adminNotes: parsed.data.adminNotes,
+    });
 
     if (!updated) {
       return c.json({ error: "Appointment not found." }, 404);
@@ -359,20 +343,15 @@ export async function updateAppointmentHandler(
   }
 }
 
-export async function deleteAppointmentHandler(
-  c: Context<{ Bindings: AppEnv }>
-) {
+export async function deleteAppointmentHandler(c: Context) {
+  const env = getEnvConfig();
   try {
     const trimmedId = (c.req.param("id") ?? "").trim();
     if (!isSafeBookingIdParam(trimmedId)) {
       return c.json({ error: "Invalid Booking ID." }, 400);
     }
 
-    const deleted = await deleteAppointmentByBookingId(
-      c.env,
-      trimmedId,
-      getWaitUntil(c)
-    );
+    const deleted = await deleteAppointmentByBookingId(env, trimmedId);
     if (!deleted) {
       return c.json({ error: "Appointment not found." }, 404);
     }
@@ -391,20 +370,15 @@ export async function deleteAppointmentHandler(
   }
 }
 
-export async function getAppointmentPhotoHandler(
-  c: Context<{ Bindings: AppEnv }>
-) {
+export async function getAppointmentPhotoHandler(c: Context) {
+  const env = getEnvConfig();
   try {
     const trimmedId = (c.req.param("id") ?? "").trim();
     if (!isSafeBookingIdParam(trimmedId)) {
       return c.json({ error: "Invalid Booking ID." }, 400);
     }
 
-    const photo = await getAppointmentPhotoData(
-      c.env,
-      trimmedId,
-      getWaitUntil(c)
-    );
+    const photo = await getAppointmentPhotoData(env, trimmedId);
     if (!photo) {
       return c.json({ error: "No photo attached to this appointment." }, 404);
     }
@@ -416,7 +390,7 @@ export async function getAppointmentPhotoHandler(
         ? "webp"
         : "jpg";
 
-    return new Response(photo.bytes, {
+    return new Response(Buffer.from(photo.bytes), {
       status: 200,
       headers: {
         "Content-Type": photo.mimeType,

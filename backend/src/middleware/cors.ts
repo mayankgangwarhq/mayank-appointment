@@ -1,12 +1,9 @@
 import { cors } from "hono/cors";
 import { MiddlewareHandler } from "hono";
-import { AppEnv, getAllowedOrigins } from "../config/env";
+import { getAllowedOrigins, getEnvConfig } from "../config/env.js";
 
-export const corsMiddleware: MiddlewareHandler<{ Bindings: AppEnv }> = (
-  c,
-  next
-) => {
-  const allowedOrigins = getAllowedOrigins(c.env);
+export const corsMiddleware: MiddlewareHandler = (c, next) => {
+  const allowedOrigins = getAllowedOrigins(getEnvConfig());
   const handler = cors({
     origin: (origin) => {
       if (!origin) return undefined;

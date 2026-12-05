@@ -1,6 +1,6 @@
-import type { AppEnv } from "../config/env";
-import type { SerializedAppointment } from "../models/appointment.model";
-import { formatTimeDisplay } from "../utils/excel-export";
+import type { AppEnv } from "../config/env.js";
+import type { SerializedAppointment } from "../models/appointment.model.js";
+import { formatTimeDisplay } from "../utils/excel-export.js";
 
 export interface EmailPayload {
   to: string;

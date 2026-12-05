@@ -57,7 +57,7 @@ function extractErrorCodeAndMessage(err: unknown): {
 }
 
 /**
- * Logs redacted error diagnostics on the Worker and returns safe error messages.
+ * Logs redacted error diagnostics on the server and returns safe error messages.
  */
 export function handleServerError(
   context: string,

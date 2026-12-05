@@ -1,24 +1,23 @@
 import type { Context } from "hono";
-import { BOOKING_STATUSES, SESSION_TTL_SECONDS } from "../config/constants";
-import type { AppEnv } from "../config/env";
+import { BOOKING_STATUSES, SESSION_TTL_SECONDS } from "../config/constants.js";
+import { getEnvConfig } from "../config/env.js";
 import {
   AuthVariables,
   clearAdminSessionCookie,
   createAdminSessionToken,
   setAdminSessionCookie,
   verifyAdminCredentials,
-} from "../middleware/auth";
+} from "../middleware/auth.js";
 import {
   getAppointmentStats,
   listAppointments,
-} from "../services/appointment.service";
-import { handleServerError } from "../utils/errors";
+} from "../services/appointment.service.js";
+import { handleServerError } from "../utils/errors.js";
 import {
   ExportFilter,
   generateAppointmentsWorkbookBytes,
-} from "../utils/excel-export";
-import { adminLoginSchema } from "../utils/validation";
-import { getWaitUntil } from "./health.controller";
+} from "../utils/excel-export.js";
+import { adminLoginSchema } from "../utils/validation.js";
 
 function getTodayIsoDateIST(): string {
   return new Intl.DateTimeFormat("en-CA", {
@@ -29,7 +28,8 @@ function getTodayIsoDateIST(): string {
   }).format(new Date());
 }
 
-export async function adminLoginHandler(c: Context<{ Bindings: AppEnv }>) {
+export async function adminLoginHandler(c: Context) {
+  const env = getEnvConfig();
   try {
     const body = await c.req.json().catch(() => null);
     const parsed = adminLoginSchema.safeParse(body);
@@ -46,7 +46,7 @@ export async function adminLoginHandler(c: Context<{ Bindings: AppEnv }>) {
     }
 
     const isValid = await verifyAdminCredentials(
-      c.env,
+      env,
       parsed.data.email,
       parsed.data.password
     );
@@ -55,7 +55,7 @@ export async function adminLoginHandler(c: Context<{ Bindings: AppEnv }>) {
     }
 
     const normalizedEmail = parsed.data.email.trim().toLowerCase();
-    const token = await createAdminSessionToken(c.env, normalizedEmail);
+    const token = await createAdminSessionToken(env, normalizedEmail);
     setAdminSessionCookie(c, token);
 
     return c.json({
@@ -78,13 +78,13 @@ export async function adminLoginHandler(c: Context<{ Bindings: AppEnv }>) {
   }
 }
 
-export async function adminLogoutHandler(c: Context<{ Bindings: AppEnv }>) {
+export async function adminLogoutHandler(c: Context) {
   clearAdminSessionCookie(c);
   return c.json({ ok: true });
 }
 
 export async function adminSessionHandler(
-  c: Context<{ Bindings: AppEnv; Variables: AuthVariables }>
+  c: Context<{ Variables: AuthVariables }>
 ) {
   const admin = c.get("admin");
   return c.json({
@@ -95,14 +95,11 @@ export async function adminSessionHandler(
 }
 
 export async function adminStatsHandler(
-  c: Context<{ Bindings: AppEnv; Variables: AuthVariables }>
+  c: Context<{ Variables: AuthVariables }>
 ) {
+  const env = getEnvConfig();
   try {
-    const stats = await getAppointmentStats(
-      c.env,
-      getTodayIsoDateIST(),
-      getWaitUntil(c)
-    );
+    const stats = await getAppointmentStats(env, getTodayIsoDateIST());
     return c.json({ stats });
   } catch (error) {
     const safe = handleServerError(
@@ -118,8 +115,9 @@ export async function adminStatsHandler(
 }
 
 export async function adminExportHandler(
-  c: Context<{ Bindings: AppEnv; Variables: AuthVariables }>
+  c: Context<{ Variables: AuthVariables }>
 ) {
+  const env = getEnvConfig();
   try {
     const rawStatus = (c.req.query("status") ?? "ALL").trim().toUpperCase();
     const filter: ExportFilter = (
@@ -132,21 +130,20 @@ export async function adminExportHandler(
     const date = c.req.query("date") ?? "";
 
     const appointments = await listAppointments(
-      c.env,
+      env,
       {
         status: filter,
         search,
         date,
       },
-      0,
-      getWaitUntil(c)
+      0
     );
 
     const workbookBytes = generateAppointmentsWorkbookBytes(appointments, filter);
     const todayStamp = getTodayIsoDateIST();
     const filename = `Meet-Mayank-Gangwar-${filter.toLowerCase()}-${todayStamp}.xlsx`;
 
-    return new Response(workbookBytes, {
+    return new Response(Buffer.from(workbookBytes), {
       status: 200,
       headers: {
         "Content-Type":

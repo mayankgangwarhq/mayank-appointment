@@ -1,10 +1,11 @@
+import type { webcrypto } from "node:crypto";
 import { Context, MiddlewareHandler } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import {
   ADMIN_COOKIE_NAME,
   SESSION_TTL_SECONDS,
-} from "../config/constants";
-import type { AppEnv } from "../config/env";
+} from "../config/constants.js";
+import { AppEnv, getEnvConfig } from "../config/env.js";
 
 export interface AdminSessionPayload {
   email: string;
@@ -64,7 +65,7 @@ function hexToBytes(hex: string): Uint8Array | null {
   return out;
 }
 
-async function importHmacKey(secret: string): Promise<CryptoKey> {
+async function importHmacKey(secret: string): Promise<webcrypto.CryptoKey> {
   return crypto.subtle.importKey(
     "raw",
     encoder.encode(secret),
@@ -230,7 +231,10 @@ export async function verifyAdminCredentials(
 function isHttpsRequest(c: Context): boolean {
   const url = c.req.url;
   const proto = c.req.header("x-forwarded-proto") ?? "";
-  return url.startsWith("https://") || proto.toLowerCase().includes("https");
+  return (
+    url.startsWith("https://") ||
+    proto.split(",")[0]?.trim().toLowerCase() === "https"
+  );
 }
 
 export function setAdminSessionCookie(c: Context, token: string): void {
@@ -255,7 +259,6 @@ export function clearAdminSessionCookie(c: Context): void {
 }
 
 export const requireAdmin: MiddlewareHandler<{
-  Bindings: AppEnv;
   Variables: AuthVariables;
 }> = async (c, next) => {
   const authHeader = c.req.header("authorization") ?? "";
@@ -271,7 +274,7 @@ export const requireAdmin: MiddlewareHandler<{
     return c.json({ error: "Unauthorized" }, 401);
   }
 
-  const session = await verifyAdminSessionToken(c.env, token);
+  const session = await verifyAdminSessionToken(getEnvConfig(), token);
   if (!session) {
     return c.json({ error: "Unauthorized" }, 401);
   }

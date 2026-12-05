@@ -1,28 +1,27 @@
 import type { Context } from "hono";
-import type { AppEnv } from "../config/env";
-import type { AuthVariables } from "../middleware/auth";
+import { getEnvConfig } from "../config/env.js";
+import type { AuthVariables } from "../middleware/auth.js";
 import {
   getLiveCameraSetting,
   updateLiveCameraSetting,
-} from "../services/settings.service";
-import { handleServerError } from "../utils/errors";
-import { updateCameraSettingSchema } from "../utils/validation";
-import { getWaitUntil } from "./health.controller";
+} from "../services/settings.service.js";
+import { handleServerError } from "../utils/errors.js";
+import { updateCameraSettingSchema } from "../utils/validation.js";
 
-export async function getPublicCameraSettingHandler(
-  c: Context<{ Bindings: AppEnv }>
-) {
-  const setting = await getLiveCameraSetting(c.env, getWaitUntil(c));
+export async function getPublicCameraSettingHandler(c: Context) {
+  const env = getEnvConfig();
+  const setting = await getLiveCameraSetting(env);
   return c.json({
     liveCameraEnabled: setting.liveCameraEnabled,
   });
 }
 
 export async function getAdminSettingsHandler(
-  c: Context<{ Bindings: AppEnv; Variables: AuthVariables }>
+  c: Context<{ Variables: AuthVariables }>
 ) {
+  const env = getEnvConfig();
   try {
-    const setting = await getLiveCameraSetting(c.env, getWaitUntil(c));
+    const setting = await getLiveCameraSetting(env);
     return c.json(setting);
   } catch (error) {
     const safe = handleServerError(
@@ -38,8 +37,9 @@ export async function getAdminSettingsHandler(
 }
 
 export async function updateAdminSettingsHandler(
-  c: Context<{ Bindings: AppEnv; Variables: AuthVariables }>
+  c: Context<{ Variables: AuthVariables }>
 ) {
+  const env = getEnvConfig();
   try {
     const body = await c.req.json().catch(() => null);
     const parsed = updateCameraSettingSchema.safeParse(body);
@@ -55,10 +55,9 @@ export async function updateAdminSettingsHandler(
 
     const admin = c.get("admin");
     const updated = await updateLiveCameraSetting(
-      c.env,
+      env,
       parsed.data.liveCameraEnabled,
-      admin.email,
-      getWaitUntil(c)
+      admin.email
     );
     return c.json(updated);
   } catch (error) {

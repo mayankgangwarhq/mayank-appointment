@@ -1,5 +1,4 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../config/env";
 import {
   createAppointmentHandler,
   deleteAppointmentHandler,
@@ -8,12 +7,11 @@ import {
   getPublicStatusHandler,
   listAppointmentsHandler,
   updateAppointmentHandler,
-} from "../controllers/appointments.controller";
-import { AuthVariables, requireAdmin } from "../middleware/auth";
-import { createRateLimiter } from "../middleware/rate-limit";
+} from "../controllers/appointments.controller.js";
+import { AuthVariables, requireAdmin } from "../middleware/auth.js";
+import { createRateLimiter } from "../middleware/rate-limit.js";
 
 export const appointmentsRoutes = new Hono<{
-  Bindings: AppEnv;
   Variables: AuthVariables;
 }>();
 

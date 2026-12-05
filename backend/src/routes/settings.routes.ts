@@ -1,7 +1,6 @@
 import { Hono } from "hono";
-import type { AppEnv } from "../config/env";
-import { getPublicCameraSettingHandler } from "../controllers/settings.controller";
+import { getPublicCameraSettingHandler } from "../controllers/settings.controller.js";
 
-export const settingsRoutes = new Hono<{ Bindings: AppEnv }>();
+export const settingsRoutes = new Hono();
 
 settingsRoutes.get("/camera", getPublicCameraSettingHandler);
