@@ -7,6 +7,7 @@ import { adminRoutes } from "./routes/admin.routes.js";
 import { appointmentsRoutes } from "./routes/appointments.routes.js";
 import { healthRoutes } from "./routes/health.routes.js";
 import { settingsRoutes } from "./routes/settings.routes.js";
+import { whatsappRoutes } from "./routes/whatsapp.routes.js";
 import { handleServerError } from "./utils/errors.js";
 
 const app = new Hono<{
@@ -28,6 +29,7 @@ app.route("/api/health", healthRoutes);
 app.route("/api/appointments", appointmentsRoutes);
 app.route("/api/admin", adminRoutes);
 app.route("/api/settings", settingsRoutes);
+app.route("/api/whatsapp", whatsappRoutes);
 
 app.notFound((c) => c.json({ error: "API route not found." }, 404));
 

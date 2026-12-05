@@ -40,6 +40,8 @@ Set these variables on your Render Web Service:
 | `RESEND_API_KEY` | Optional | Resend API key for confirmation/notification emails |
 | `EMAIL_FROM` | Optional | Verified sender email address in Resend |
 | `ADMIN_NOTIFICATION_EMAIL` | Optional | Recipient email for new booking alerts (defaults to `ADMIN_EMAIL`) |
+| `WHATSAPP_VERIFY_TOKEN` | Yes (for Meta Webhook) | Secret verify token matching your Meta WhatsApp Webhook configuration |
+| `WHATSAPP_APP_SECRET` | Optional | Meta App Secret for `X-Hub-Signature-256` HMAC-SHA256 verification |
 
 Never commit `.env` or paste production credentials into GitHub.
 

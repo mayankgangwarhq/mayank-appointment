@@ -13,6 +13,8 @@ export interface AppEnv {
   ADMIN_NOTIFICATION_EMAIL?: string;
   RESEND_API_KEY?: string;
   EMAIL_FROM?: string;
+  WHATSAPP_VERIFY_TOKEN?: string;
+  WHATSAPP_APP_SECRET?: string;
 }
 
 export function getEnvConfig(): AppEnv {
@@ -29,6 +31,8 @@ export function getEnvConfig(): AppEnv {
     ADMIN_NOTIFICATION_EMAIL: process.env.ADMIN_NOTIFICATION_EMAIL,
     RESEND_API_KEY: process.env.RESEND_API_KEY,
     EMAIL_FROM: process.env.EMAIL_FROM,
+    WHATSAPP_VERIFY_TOKEN: process.env.WHATSAPP_VERIFY_TOKEN,
+    WHATSAPP_APP_SECRET: process.env.WHATSAPP_APP_SECRET,
   };
 }
 
