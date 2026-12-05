@@ -1,0 +1,16 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "meet-mayank-gangwar-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-08-04",
+  "compatibility_flags": ["nodejs_compat"],
+  "observability": {
+    "enabled": true
+  },
+  "vars": {
+    "MONGODB_DB_NAME": "meet_mayank_gangwar",
+    "SITE_NAME": "Meet Mayank Gangwar",
+    "ENVIRONMENT": "production",
+    "ALLOWED_ORIGINS": "http://localhost:3000,http://127.0.0.1:3000,http://localhost:8788"
+  }
+}
