@@ -25,6 +25,7 @@ const STATUS_BADGE_CLASS: Record<BookingStatus, string> = {
   PENDING: "bg-amber-50 text-amber-700 ring-amber-200/80",
   CONFIRMED: "bg-emerald-50 text-[#059669] ring-emerald-200/80",
   DECLINED: "bg-rose-50 text-rose-700 ring-rose-200/80",
+  CANCELLED: "bg-slate-100 text-slate-700 ring-slate-300/80",
 };
 
 export function BookingStatusLookup() {

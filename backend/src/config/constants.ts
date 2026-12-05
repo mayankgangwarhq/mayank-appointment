@@ -16,7 +16,12 @@ export const MEETING_MODES = ["Online", "Offline"] as const;
 
 export type MeetingMode = (typeof MEETING_MODES)[number];
 
-export const BOOKING_STATUSES = ["PENDING", "CONFIRMED", "DECLINED"] as const;
+export const BOOKING_STATUSES = [
+  "PENDING",
+  "CONFIRMED",
+  "DECLINED",
+  "CANCELLED",
+] as const;
 
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 

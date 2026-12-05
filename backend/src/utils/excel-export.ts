@@ -1,13 +1,19 @@
 import * as XLSX from "xlsx";
 import type { SerializedAppointment } from "../models/appointment.model.js";
 
-export type ExportFilter = "ALL" | "PENDING" | "CONFIRMED" | "DECLINED";
+export type ExportFilter =
+  | "ALL"
+  | "PENDING"
+  | "CONFIRMED"
+  | "DECLINED"
+  | "CANCELLED";
 
 const SHEET_NAME_MAP: Record<ExportFilter, string> = {
   ALL: "All Appointments",
   PENDING: "Pending Appointments",
   CONFIRMED: "Confirmed Appointments",
   DECLINED: "Declined Appointments",
+  CANCELLED: "Cancelled Appointments",
 };
 
 const EXCEL_HEADERS = [

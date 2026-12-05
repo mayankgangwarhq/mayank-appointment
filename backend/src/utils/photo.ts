@@ -105,6 +105,13 @@ export function validateImageBytes(
 export function parseAndValidatePhotoDataUrl(
   dataUrl: string
 ): ValidatedPhotoPayload {
+  if (dataUrl.length > 4_500_000) {
+    throw new Error(
+      `Captured photo exceeds maximum allowed size of ${
+        MAX_PHOTO_SIZE_BYTES / (1024 * 1024)
+      } MB.`
+    );
+  }
   const match = dataUrl.match(
     /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/
   );

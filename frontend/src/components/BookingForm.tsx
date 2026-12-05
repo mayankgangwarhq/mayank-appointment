@@ -18,6 +18,7 @@ import { LiveCameraCapture } from "@/components/LiveCameraCapture";
 import { WhatsAppButton } from "@/components/WhatsAppButton";
 import {
   formatTimeDisplay,
+  getTodayIsoDateIST,
   MEETING_MODES,
   MEETING_PURPOSES,
   MeetingMode,
@@ -107,13 +108,7 @@ export function BookingForm({
     };
   }, []);
 
-  const todayIso = useMemo(() => {
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = String(now.getMonth() + 1).padStart(2, "0");
-    const d = String(now.getDate()).padStart(2, "0");
-    return `${y}-${m}-${d}`;
-  }, []);
+  const todayIso = useMemo(() => getTodayIsoDateIST(), []);
 
   function updateField<K extends keyof FormState>(key: K, value: FormState[K]) {
     setForm((prev) => ({ ...prev, [key]: value }));

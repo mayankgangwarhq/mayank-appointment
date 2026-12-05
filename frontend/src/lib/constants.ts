@@ -16,7 +16,12 @@ export const MEETING_MODES = ["Online", "Offline"] as const;
 
 export type MeetingMode = (typeof MEETING_MODES)[number];
 
-export const BOOKING_STATUSES = ["PENDING", "CONFIRMED", "DECLINED"] as const;
+export const BOOKING_STATUSES = [
+  "PENDING",
+  "CONFIRMED",
+  "DECLINED",
+  "CANCELLED",
+] as const;
 
 export type BookingStatus = (typeof BOOKING_STATUSES)[number];
 
@@ -48,4 +53,13 @@ export function formatTimeDisplay(time24: string): string {
   const period = hour >= 12 ? "PM" : "AM";
   const hour12 = hour % 12 === 0 ? 12 : hour % 12;
   return `${String(hour12).padStart(2, "0")}:${mStr} ${period}`;
+}
+
+export function getTodayIsoDateIST(): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
 }

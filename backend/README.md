@@ -25,7 +25,7 @@ backend/
 
 ## Preserved MongoDB Collections
 
-- `appointments` — Appointment requests (`bookingId`, visitor details, purpose, mode, schedule, `PENDING`/`CONFIRMED`/`DECLINED` status, `adminNotes`, photo metadata, timestamps)
+- `appointments` — Appointment requests (`bookingId`, visitor details, purpose, mode, schedule, `PENDING`/`CONFIRMED`/`DECLINED`/`CANCELLED` status, `adminNotes`, photo metadata, timestamps)
 - `appointment_photos` — Private binary images (`Binary`) captured with explicit visitor consent
 - `app_settings` — Persisted configuration (`live_camera_enabled` boolean)
 
@@ -43,7 +43,7 @@ backend/
 | `GET` | `/api/admin/session` | Admin | Verify current admin session |
 | `GET` | `/api/appointments` | Admin | List filtered appointments (`search`, `status`, `date`) + stats |
 | `GET` | `/api/appointments/:id` | Admin | Fetch single appointment detail |
-| `PATCH` | `/api/appointments/:id` | Admin | Update status (`PENDING`/`CONFIRMED`/`DECLINED`) and/or `adminNotes` |
+| `PATCH` | `/api/appointments/:id` | Admin | Update status (`PENDING`/`CONFIRMED`/`DECLINED`/`CANCELLED`) and/or `adminNotes` |
 | `DELETE` | `/api/appointments/:id` | Admin | Delete appointment and any attached photo |
 | `GET` | `/api/appointments/:id/photo` | Admin | Stream private visitor photo binary |
 | `GET` | `/api/admin/stats` | Admin | Dashboard appointment metrics (IST date aware) |

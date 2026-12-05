@@ -368,12 +368,14 @@ export async function getAppointmentStats(
         pendingAppointments,
         confirmedAppointments,
         declinedAppointments,
+        cancelledAppointments,
         todayAppointments,
       ] = await Promise.all([
         col.countDocuments({}),
         col.countDocuments({ status: "PENDING" }),
         col.countDocuments({ status: "CONFIRMED" }),
         col.countDocuments({ status: "DECLINED" }),
+        col.countDocuments({ status: "CANCELLED" }),
         col.countDocuments({ preferredDate: todayIST }),
       ]);
 
@@ -382,6 +384,7 @@ export async function getAppointmentStats(
         pendingAppointments,
         confirmedAppointments,
         declinedAppointments,
+        cancelledAppointments,
         todayAppointments,
         todayDate: todayIST,
       };
@@ -409,6 +412,7 @@ export async function listAppointmentsAndStats(
         pendingAppointments,
         confirmedAppointments,
         declinedAppointments,
+        cancelledAppointments,
         todayAppointments,
       ] = await Promise.all([
         col.find(query).sort({ createdAt: -1 }).limit(500).toArray(),
@@ -416,6 +420,7 @@ export async function listAppointmentsAndStats(
         col.countDocuments({ status: "PENDING" }),
         col.countDocuments({ status: "CONFIRMED" }),
         col.countDocuments({ status: "DECLINED" }),
+        col.countDocuments({ status: "CANCELLED" }),
         col.countDocuments({ preferredDate: todayIST }),
       ]);
 
@@ -426,6 +431,7 @@ export async function listAppointmentsAndStats(
           pendingAppointments,
           confirmedAppointments,
           declinedAppointments,
+          cancelledAppointments,
           todayAppointments,
           todayDate: todayIST,
         },

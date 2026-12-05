@@ -8,6 +8,17 @@ import {
 const PHONE_REGEX = /^[+\d][\d\s\-().]{6,22}$/;
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+function isValidCalendarDate(value: string): boolean {
+  if (!DATE_REGEX.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return (
+    dt.getUTCFullYear() === y &&
+    dt.getUTCMonth() === m - 1 &&
+    dt.getUTCDate() === d
+  );
+}
+
 export const BOOKING_ID_REGEX =
   /^MG-\d{8}-[23456789ABCDEFGHJKLMNPQRSTUVWXYZ]{6}$/;
 
@@ -61,8 +72,8 @@ export const createBookingSchema = z.object({
     .string()
     .trim()
     .refine(
-      (val) => val === "" || DATE_REGEX.test(val),
-      "Preferred date must be in YYYY-MM-DD format."
+      (val) => val === "" || isValidCalendarDate(val),
+      "Preferred date must be a valid calendar date in YYYY-MM-DD format."
     )
     .optional()
     .default(""),

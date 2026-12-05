@@ -1,4 +1,5 @@
 import type { Context } from "hono";
+import { MAX_PHOTO_SIZE_BYTES } from "../config/constants.js";
 import { getEnvConfig, isDevelopmentEnv } from "../config/env.js";
 import {
   createAppointmentRecord,
@@ -138,6 +139,13 @@ export async function createAppointmentHandler(c: Context) {
 
       try {
         if (uploadedFile) {
+          if (uploadedFile.size > MAX_PHOTO_SIZE_BYTES) {
+            throw new Error(
+              `Captured photo exceeds maximum allowed size of ${
+                MAX_PHOTO_SIZE_BYTES / (1024 * 1024)
+              } MB.`
+            );
+          }
           const bytes = new Uint8Array(await uploadedFile.arrayBuffer());
           validatedPhoto = validateImageBytes(bytes, uploadedFile.type);
         } else {

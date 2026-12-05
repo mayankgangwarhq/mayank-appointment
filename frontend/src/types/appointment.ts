@@ -32,6 +32,7 @@ export interface DashboardStats {
   pendingAppointments: number;
   confirmedAppointments: number;
   declinedAppointments: number;
+  cancelledAppointments?: number;
   todayAppointments: number;
   todayDate: string;
 }

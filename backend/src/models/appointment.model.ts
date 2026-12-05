@@ -88,6 +88,7 @@ export interface AppointmentStats {
   pendingAppointments: number;
   confirmedAppointments: number;
   declinedAppointments: number;
+  cancelledAppointments: number;
   todayAppointments: number;
   todayDate: string;
 }
