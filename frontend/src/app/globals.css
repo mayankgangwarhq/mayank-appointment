@@ -5,22 +5,67 @@
   --bg-surface: #ffffff;
   --text-primary: #0f172a;
   --text-secondary: #475569;
-  --accent-emerald: #059669;
-  --accent-emerald-hover: #047857;
+  --text-muted: #64748b;
+  --brand-primary: #0f766e;
+  --brand-primary-hover: #0d5e57;
+  --brand-accent: #10b981;
   --border-subtle: #e2e8f0;
 }
 
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
 
   body {
+    overflow-x: clip;
     background-color: var(--bg-page);
     color: var(--text-primary);
     font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system,
       BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  }
+
+  button:not(:disabled),
+  a[href],
+  [role="button"],
+  [role="switch"],
+  select {
+    cursor: pointer;
+  }
+}
+
+@keyframes mmgFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: mmgFadeUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .animate-fade-up,
+  .animate-pulse,
+  .animate-spin {
+    animation: none !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
   }
 }
