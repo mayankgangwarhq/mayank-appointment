@@ -1,4 +1,10 @@
 {
+  "rewrites": [
+    {
+      "source": "/googlef80dbf8ee9c862aa.html",
+      "destination": "/googlef80dbf8ee9c862aa"
+    }
+  ],
   "headers": [
     {
       "source": "/admin(.*)",
