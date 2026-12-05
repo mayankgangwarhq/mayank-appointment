@@ -12,6 +12,12 @@ let clientPromise: Promise<MongoClient> | null = null;
 let cachedClient: MongoClient | null = null;
 let indexesInitialized = false;
 
+function resetCachedClient(): void {
+  cachedClient = null;
+  clientPromise = null;
+  indexesInitialized = false;
+}
+
 async function ensureIndexesOnce(db: Db): Promise<void> {
   if (indexesInitialized) return;
   try {
@@ -45,8 +51,8 @@ async function ensureIndexesOnce(db: Db): Promise<void> {
 
 /**
  * Maintains a persistent, pooled MongoClient connection across requests
- * for the Render Node.js web service, automatically recovering if URI changes
- * or initial connection fails.
+ * for the Render Node.js web service, automatically recovering on URI changes
+ * or dropped connections.
  */
 export async function getMongoClient(
   env: AppEnv = getEnvConfig()
@@ -59,9 +65,7 @@ export async function getMongoClient(
 
   if (cachedClient && cachedUri !== uri) {
     await cachedClient.close().catch(() => undefined);
-    cachedClient = null;
-    clientPromise = null;
-    indexesInitialized = false;
+    resetCachedClient();
   }
 
   const client = new MongoClient(uri, {
@@ -73,6 +77,12 @@ export async function getMongoClient(
     family: 4,
   });
 
+  client.on("close", () => {
+    if (cachedClient === client) {
+      resetCachedClient();
+    }
+  });
+
   cachedUri = uri;
   clientPromise = client
     .connect()
@@ -81,8 +91,7 @@ export async function getMongoClient(
       return connected;
     })
     .catch((err) => {
-      clientPromise = null;
-      cachedClient = null;
+      resetCachedClient();
       throw err;
     });
 
@@ -101,16 +110,24 @@ export async function withMongoDb<T>(
   env: AppEnv,
   fn: (db: Db) => Promise<T>
 ): Promise<T> {
-  const db = await getMongoDb(env);
-  return fn(db);
+  try {
+    const db = await getMongoDb(env);
+    return await fn(db);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    if (msg.includes("Client must be connected") || msg.includes("Topology is closed")) {
+      resetCachedClient();
+      const db = await getMongoDb(env);
+      return await fn(db);
+    }
+    throw err;
+  }
 }
 
 export async function closeMongoClient(): Promise<void> {
   if (cachedClient) {
     const target = cachedClient;
-    cachedClient = null;
-    clientPromise = null;
-    indexesInitialized = false;
+    resetCachedClient();
     await target.close().catch(() => undefined);
   }
 }

@@ -41,7 +41,7 @@ export function parseServerPort(rawPort = process.env.PORT, fallback = 8787): nu
 }
 
 export function isDevelopmentEnv(env: AppEnv = getEnvConfig()): boolean {
-  return env.NODE_ENV !== "production";
+  return env.NODE_ENV === "development" || env.NODE_ENV === "test";
 }
 
 export function validateMongoUri(raw: string | undefined): {
@@ -106,16 +106,27 @@ export function isMongoConfigured(env: AppEnv = getEnvConfig()): boolean {
   return validateMongoUri(env.MONGODB_URI).ok;
 }
 
+let warnedEmptyCors = false;
+
 export function getAllowedOrigins(env: AppEnv = getEnvConfig()): string[] {
+  const isDev = isDevelopmentEnv(env);
   const raw = env.ALLOWED_ORIGINS?.trim() ?? "";
+
   if (!raw) {
-    return [
-      "http://localhost:3000",
-      "http://127.0.0.1:3000",
-    ];
+    if (isDev) {
+      return ["http://localhost:3000", "http://127.0.0.1:3000"];
+    }
+    if (!warnedEmptyCors) {
+      warnedEmptyCors = true;
+      console.warn(
+        "[CORS] ALLOWED_ORIGINS is empty in production; browser cross-origin requests will be rejected."
+      );
+    }
+    return [];
   }
+
   return raw
     .split(",")
-    .map((origin) => origin.trim().replace(/\/+$/, ""))
-    .filter(Boolean);
+    .map((origin) => origin.trim().replace(/\/+$/, "").toLowerCase())
+    .filter((origin) => Boolean(origin) && (isDev || origin !== "*"));
 }

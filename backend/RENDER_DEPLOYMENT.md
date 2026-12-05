@@ -33,7 +33,7 @@ Set these variables on your Render Web Service:
 | `MONGODB_URI` | **Yes** | Your real MongoDB Atlas `mongodb+srv://...` URI |
 | `MONGODB_DB_NAME` | Yes | `meet_mayank_gangwar` |
 | `SITE_NAME` | Yes | `Meet Mayank Gangwar` |
-| `ALLOWED_ORIGINS` | **Yes** | Comma-separated Vercel & local URLs without trailing slash, e.g. `https://your-site.vercel.app,http://localhost:3000` |
+| `ALLOWED_ORIGINS` | **Yes** | Exact Vercel production origin(s), comma-separated without trailing slashes (e.g. `https://your-site.vercel.app`) |
 | `ADMIN_EMAIL` | **Yes** | Admin login email |
 | `ADMIN_PASSWORD` | **Yes** | Admin password (plain secret or `pbkdf2_sha256$<iterations>$<saltHex>$<hashHex>`) |
 | `ADMIN_SESSION_SECRET` | **Yes** | Strong random secret (at least 16 chars; 32+ recommended) |
@@ -50,10 +50,14 @@ Never commit `.env` or paste production credentials into GitHub.
 1. Deploy your Next.js 15 frontend on Vercel and copy its exact origin (for example `https://meet-mayank-gangwar.vercel.app` — **no trailing `/`!**).
 2. In Render **Environment Variables**, set:
    ```text
-   ALLOWED_ORIGINS=https://meet-mayank-gangwar.vercel.app,https://your-custom-domain.com,http://localhost:3000
+   ALLOWED_ORIGINS=https://meet-mayank-gangwar.vercel.app,https://your-custom-domain.com
    ```
-   Include any custom domain or Vercel production/preview origin you want to authorize.
-3. On Vercel, set your frontend API environment variable (`VITE_API_URL` and/or `NEXT_PUBLIC_API_URL`) to your Render service URL (for example `https://meet-mayank-gangwar-api.onrender.com`, no trailing slash) and redeploy Vercel so static client calls point to Render.
+   Include every exact Vercel production or custom-domain origin you want to authorize (no wildcard `*`, no trailing `/`).
+3. On Vercel (**Settings -> Environment Variables**), set:
+   ```text
+   NEXT_PUBLIC_API_URL=https://mayank-appointment.onrender.com
+   ```
+   *(Compatibility alias `VITE_API_URL` is also supported if set, and `frontend/next.config.ts` defaults to `https://mayank-appointment.onrender.com` in production.)* Redeploy Vercel after updating environment variables so the production bundle points to Render.
 
 ---
 

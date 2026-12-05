@@ -1,8 +1,8 @@
-# Meet Mayank Gangwar — Frontend (Cloudflare Static Export)
+# Meet Mayank Gangwar — Frontend (Vercel / Next.js 15)
 
-Static Next.js 15 App Router frontend (`output: "export"`) for the **Meet Mayank Gangwar** Personal Appointment Portal & Admin Dashboard.
+Static Next.js 15 App Router frontend deployed on **Vercel** (`output: "export"`, `images: { unoptimized: true }`) for the **Meet Mayank Gangwar** Personal Appointment Portal & Admin Dashboard.
 
-All database access, secrets, and Excel generation live in the separate `backend/` Cloudflare Worker API. The frontend communicates exclusively with that Worker over HTTPS using `VITE_API_URL`.
+All database access, authentication secrets, and Excel `.xlsx` generation live in the separate `backend/` Render Node.js service (`https://mayank-appointment.onrender.com`). The frontend communicates exclusively via REST + CORS (`frontend/src/services/api.ts`).
 
 ## Folder Structure
 
@@ -13,7 +13,7 @@ frontend/
 │   │   ├── admin/
 │   │   │   ├── dashboard/page.tsx   # Private Admin Dashboard page
 │   │   │   └── login/page.tsx       # Admin login page
-│   │   ├── globals.css              # Tailwind v4 design tokens
+│   │   ├── globals.css              # Tailwind v4 styles
 │   │   ├── layout.tsx               # Plus Jakarta Sans layout
 │   │   └── page.tsx                 # Public appointment booking portal
 │   ├── components/
@@ -26,25 +26,25 @@ frontend/
 │   │   ├── constants.ts             # Shared enums, time slots, display formatters
 │   │   └── whatsapp.ts              # WhatsApp URL builder
 │   ├── services/
-│   │   └── api.ts                   # Centralized API client (VITE_API_URL)
+│   │   └── api.ts                   # Centralized API client (NEXT_PUBLIC_API_URL / VITE_API_URL)
 │   └── types/
 ├── .env.example
-├── next.config.ts                   # Configured with output: "export" & images.unoptimized: true
+├── next.config.ts                   # Static export + API URL mapping
 ├── package.json
 ├── tsconfig.json
-└── wrangler.jsonc                   # Cloudflare Workers Static Assets config (./out)
+└── README.md
 ```
 
-## Environment Variables
+## Vercel Environment Variables
 
-Copy `.env.example` to `.env.local` for local builds:
+Configure under **Vercel Project Settings -> Environment Variables** (non-secret public config):
 
-```env
-VITE_API_URL=http://127.0.0.1:8787
-NEXT_PUBLIC_WHATSAPP_NUMBER=+919105539049
-```
+| Variable | Required | Value |
+| :--- | :--- | :--- |
+| `NEXT_PUBLIC_API_URL` | **Yes** | `https://mayank-appointment.onrender.com` |
+| `NEXT_PUBLIC_WHATSAPP_NUMBER` | Optional | `+919105539049` |
 
-For production builds, set `VITE_API_URL` to your deployed Cloudflare Worker API URL (for example `https://meet-mayank-gangwar-api.<subdomain>.workers.dev`).
+> **Compatibility Note:** `next.config.ts` and `src/services/api.ts` support both `NEXT_PUBLIC_API_URL` (primary Next.js convention) and `VITE_API_URL` as an alias, falling back to `https://mayank-appointment.onrender.com` in production builds.
 
 ## Build & Local Verification
 
@@ -54,22 +54,10 @@ npm run typecheck
 npm run build
 ```
 
-`npm run build` outputs a static bundle to `frontend/out/`.
+## Vercel Deployment Settings
 
-## Deploying to Cloudflare
-
-### Option A: Cloudflare Workers Static Assets (`wrangler.jsonc`)
-
-```bash
-VITE_API_URL=https://meet-mayank-gangwar-api.<subdomain>.workers.dev npm run build
-npx wrangler deploy
-```
-
-### Option B: Cloudflare Pages
-
-- **Root directory:** `frontend`
-- **Build command:** `npm run build`
-- **Build output directory:** `out`
-- **Environment variables:** `VITE_API_URL=https://meet-mayank-gangwar-api.<subdomain>.workers.dev` and `NEXT_PUBLIC_WHATSAPP_NUMBER=+919105539049`
-
-Finally, add your deployed frontend origin (for example `https://meet-mayank-gangwar.pages.dev`) to `ALLOWED_ORIGINS` on the backend Worker.
+- **Root Directory:** `frontend`
+- **Framework Preset:** `Next.js`
+- **Build Command:** `npm run build`
+- **Output Directory:** `out` *(or leave default; Next.js `output: "export"` emits `./out`)*
+- **CORS Sync:** Add your exact Vercel production URL (`https://<your-app>.vercel.app`, no trailing `/`) to `ALLOWED_ORIGINS` in your Render backend environment variables.

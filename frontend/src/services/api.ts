@@ -30,27 +30,23 @@ export class ApiError extends Error {
   }
 }
 
+const PRODUCTION_API_URL = "https://mayank-appointment.onrender.com";
+
 export function getApiBaseUrl(): string {
   const configured =
-    process.env.VITE_API_URL?.trim() ||
     process.env.NEXT_PUBLIC_API_URL?.trim() ||
+    process.env.VITE_API_URL?.trim() ||
     "";
 
   if (configured) {
     return configured.replace(/\/+$/, "");
   }
 
-  if (
-    typeof window !== "undefined" &&
-    (window.location.hostname === "localhost" ||
-      window.location.hostname === "127.0.0.1")
-  ) {
+  if (process.env.NODE_ENV === "development") {
     return "http://127.0.0.1:8787";
   }
 
-  throw new Error(
-    "API URL is not configured. Set VITE_API_URL in your frontend environment before building."
-  );
+  return PRODUCTION_API_URL;
 }
 
 export function getStoredAdminToken(): string | null {
